@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>SGSPL Cloud — License Console</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.24.7/babel.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+:root{
+  --bg:#0b0d11;--panel:#13161d;--panel2:#1a1e27;--panel3:#1f2330;
+  --line:#252a35;--line2:#1d2130;
+  --text:#eaecf0;--muted:#8a92a3;--faint:#5a6270;
+  --zoho:#ef6b52;--ms:#3f9bef;
+  --good:#3ecf8e;--warn:#e8b84a;--crit:#f0594a;
+  --sidebar:200px;--topbar:54px;--radius:10px;--radius-sm:7px;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:'Segoe UI',-apple-system,system-ui,sans-serif;-webkit-font-smoothing:antialiased;}
+#root{height:100%;}
+.shell{display:flex;height:100vh;overflow:hidden;}
+
+/* ---- Sidebar ---- */
+.sidebar{width:var(--sidebar);flex-shrink:0;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden;transition:width .2s;}
+.sidebar.collapsed{width:52px;}
+.brand{display:flex;align-items:center;gap:9px;padding:14px 14px 14px;border-bottom:1px solid var(--line);flex-shrink:0;}
+.brand-ico{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,#2a78d6,#1baf7a);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:13px;flex-shrink:0;}
+.brand-txt{overflow:hidden;white-space:nowrap;}
+.brand-name{font-size:12.5px;font-weight:700;letter-spacing:.02em;}
+.brand-sub{font-size:9.5px;color:var(--muted);letter-spacing:.1em;text-transform:uppercase;}
+.nav{padding:10px 8px;flex:1;overflow-y:auto;}
+.nav-section{font-size:9.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--faint);padding:10px 8px 4px;white-space:nowrap;overflow:hidden;}
+.nav-btn{display:flex;align-items:center;gap:9px;padding:8px 9px;border-radius:var(--radius-sm);font-size:13px;cursor:pointer;color:var(--muted);border:none;background:transparent;width:100%;text-align:left;white-space:nowrap;overflow:hidden;}
+.nav-btn:hover{background:var(--panel2);color:var(--text);}
+.nav-btn.active{background:rgba(63,155,239,.12);color:var(--ms);font-weight:600;}
+.nav-btn svg{width:16px;height:16px;flex-shrink:0;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
+.nav-label{overflow:hidden;text-overflow:ellipsis;}
+.sidebar-footer{padding:10px 12px;border-top:1px solid var(--line);flex-shrink:0;}
+.user-row{display:flex;align-items:center;gap:8px;}
+.avatar{width:26px;height:26px;border-radius:50%;background:rgba(63,155,239,.2);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:var(--ms);flex-shrink:0;}
+.user-info{flex:1;min-width:0;overflow:hidden;}
+.user-name{font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.user-role{font-size:10px;color:var(--muted);}
+
+/* ---- Main ---- */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0;}
+.topbar{height:var(--topbar);display:flex;align-items:center;justify-content:space-between;padding:0 20px;border-bottom:1px solid var(--line);background:var(--panel);flex-shrink:0;gap:12px;}
+.topbar-left{display:flex;align-items:center;gap:12px;}
+.topbar-title{font-size:15px;font-weight:600;}
+.topbar-right{display:flex;align-items:center;gap:8px;}
+.page-scroll{flex:1;overflow-y:auto;padding:18px 20px 40px;}
+
+/* ---- Buttons ---- */
+button,select,input{font-family:inherit;}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:var(--radius-sm);font-size:12.5px;cursor:pointer;border:1px solid var(--line);background:var(--panel2);color:var(--text);transition:border-color .12s;}
+.btn:hover{border-color:var(--muted);}
+.btn:disabled{opacity:.45;cursor:default;}
+.btn-accent{background:var(--ms);color:#fff;border-color:transparent;font-weight:600;}
+.btn-accent:hover{opacity:.88;border-color:transparent;}
+.btn-danger{color:var(--crit);border-color:rgba(240,89,74,.3);background:transparent;}
+.btn-danger:hover{background:rgba(240,89,74,.08);}
+.btn-sm{padding:5px 10px;font-size:11.5px;}
+
+/* ---- Alert banner ---- */
+.alert-banner{display:flex;align-items:flex-start;gap:10px;background:rgba(232,184,74,.08);border:1px solid rgba(232,184,74,.3);border-radius:var(--radius);padding:11px 14px;margin-bottom:14px;font-size:13px;color:var(--warn);}
+
+/* ---- KPI cards ---- */
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px;}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;}
+.kpi-label{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:7px;}
+.kpi-value{font-size:26px;font-weight:600;font-family:Consolas,monospace;line-height:1;}
+.kpi-sub{font-size:11px;color:var(--faint);margin-top:4px;}
+.kpi-ring{display:flex;align-items:center;gap:14px;}
+.ring-svg{flex-shrink:0;}
+.ring-info .kpi-value{font-size:20px;}
+
+/* ---- Charts ---- */
+.charts-row{display:grid;grid-template-columns:3fr 2fr;gap:12px;margin-bottom:18px;}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px;}
+.card-title{font-size:13px;font-weight:600;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;}
+.card-sub{font-size:11px;color:var(--muted);font-weight:400;}
+.legend{display:flex;flex-wrap:wrap;gap:12px;margin-top:10px;}
+.legend-item{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--muted);}
+.legend-dot{width:8px;height:8px;border-radius:2px;}
+
+/* ---- Table ---- */
+.table-card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;margin-bottom:18px;}
+.table-header{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--line);gap:8px;flex-wrap:wrap;}
+.search-input{display:flex;align-items:center;gap:6px;background:var(--panel2);border:1px solid var(--line);border-radius:var(--radius-sm);padding:5px 10px;}
+.search-input input{background:transparent;border:none;outline:none;color:var(--text);font-size:12px;width:140px;}
+.search-input input::placeholder{color:var(--faint);}
+.tbl-scroll{overflow-x:auto;}
+table{width:100%;border-collapse:collapse;min-width:480px;}
+th{text-align:left;padding:9px 14px;font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600;border-bottom:1px solid var(--line);}
+td{padding:11px 14px;font-size:13px;border-bottom:1px solid var(--line2);}
+tr:last-child td{border-bottom:none;}
+tr:hover td{background:var(--panel2);}
+.mono{font-family:Consolas,monospace;font-size:12px;}
+.tag{display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600;}
+.t-zoho{background:rgba(239,107,82,.14);color:var(--zoho);}
+.t-ms{background:rgba(63,155,239,.14);color:var(--ms);}
+.t-admin{background:rgba(63,155,239,.14);color:var(--ms);}
+.t-viewer{background:var(--panel2);color:var(--muted);}
+.t-good{background:rgba(62,207,142,.12);color:var(--good);}
+.t-warn{background:rgba(232,184,74,.12);color:var(--warn);}
+.t-crit{background:rgba(240,89,74,.12);color:var(--crit);}
+.dot6{width:5px;height:5px;border-radius:50%;background:currentColor;}
+.bar-bg{background:var(--panel2);border-radius:4px;height:5px;width:90px;overflow:hidden;}
+.bar-fill{height:100%;border-radius:4px;}
+
+/* ---- Sync log ---- */
+.sync-item{display:flex;align-items:flex-start;gap:12px;padding:10px 0;border-bottom:1px solid var(--line2);}
+.sync-item:last-child{border-bottom:none;}
+.sync-ic{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0;}
+
+/* ---- Directory ---- */
+.dir-item{display:flex;align-items:center;justify-content:space-between;background:var(--panel2);border:1px solid var(--line);border-radius:var(--radius-sm);padding:10px 14px;margin-bottom:8px;gap:10px;flex-wrap:wrap;}
+.dir-emails{font-size:11px;color:var(--muted);margin-top:4px;display:flex;gap:8px;flex-wrap:wrap;}
+
+/* ---- Forms ---- */
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.field{margin-bottom:12px;}
+.field label{display:block;font-size:10.5px;color:var(--muted);margin-bottom:5px;text-transform:uppercase;letter-spacing:.06em;}
+.field input,.field select{width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:var(--radius-sm);padding:9px 12px;color:var(--text);font-size:13px;}
+.field input:focus,.field select:focus{outline:none;border-color:var(--ms);}
+.check-row{display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:12px;}
+.check-row input{accent-color:var(--ms);}
+
+/* ---- Toast ---- */
+.toast-wrap{position:fixed;bottom:20px;right:20px;display:flex;flex-direction:column;gap:8px;z-index:999;}
+.toast{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:10px 16px;font-size:13px;display:flex;align-items:center;gap:8px;animation:slideUp .2s ease;}
+@keyframes slideUp{from{transform:translateY(16px);opacity:0}to{transform:translateY(0);opacity:1}}
+
+/* ---- Section title ---- */
+.sec-title{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:20px 0 10px;}
+
+/* ---- Responsive ---- */
+@media(max-width:900px){
+  .kpi-grid{grid-template-columns:repeat(2,1fr);}
+  .charts-row{grid-template-columns:1fr;}
+  .form-grid{grid-template-columns:1fr;}
+}
+@media(max-width:640px){
+  .sidebar{display:none;}
+  .kpi-grid{grid-template-columns:1fr;}
+  .page-scroll{padding:14px 14px 32px;}
+  .topbar{padding:0 14px;}
+}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const {useState,useEffect,useCallback,useRef}=React;
+const API_BASE=window.LICENSE_API_BASE||"";
+
+/* ---- Icons (inline SVG) ---- */
+const I={
+  dash:<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>,
+  sync:<svg viewBox="0 0 24 24"><path d="M1 4v6h6M23 20v-6h-6"/><path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10m22 4l-4.64 4.36A9 9 0 0 1 3.51 15"/></svg>,
+  dir:<svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>,
+  users:<svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>,
+  prov:<svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>,
+  refresh:<svg viewBox="0 0 24 24"><path d="M1 4v6h6M23 20v-6h-6"/><path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10m22 4l-4.64 4.36A9 9 0 0 1 3.51 15"/></svg>,
+  download:<svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>,
+  logout:<svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>,
+  check:<svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>,
+  warn:<svg viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>,
+  search:<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>,
+  mail:<svg viewBox="0 0 24 24"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>,
+  cal:<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>,
+};
+const Icon=({n,size=15,style={}})=>{const el=I[n];return el?<svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" style={style} aria-hidden="true">{el.props.children}</svg>:null;};
+
+/* ---- Toasts ---- */
+let toastId=0;
+function ToastContainer({toasts}){
+  return <div className="toast-wrap">{toasts.map(t=>(
+    <div key={t.id} className="toast">
+      <span style={{color:t.color||'var(--good)',display:'flex'}}><Icon n={t.icon||'check'} size={14}/></span>
+      {t.msg}
+    </div>
+  ))}</div>;
+}
+
+/* ---- Ring SVG ---- */
+function Ring({pct,color,size=70,stroke=7,label,sub}){
+  const r=size/2-stroke;const c=2*Math.PI*r;const dash=pct/100*c;
+  return(
+    <div className="kpi-ring">
+      <svg width={size} height={size} className="ring-svg" aria-hidden="true">
+        <circle cx={size/2} cy={size/2} r={r} fill="none" stroke="var(--panel2)" strokeWidth={stroke}/>
+        <circle cx={size/2} cy={size/2} r={r} fill="none" stroke={color} strokeWidth={stroke}
+          strokeDasharray={`${dash} ${c}`} strokeDashoffset={c/4} strokeLinecap="round"/>
+        <text x={size/2} y={size/2+1} textAnchor="middle" dominantBaseline="middle"
+          fontSize="13" fontWeight="600" fill="var(--text)" fontFamily="Consolas,monospace">{Math.round(pct)}%</text>
+      </svg>
+      <div className="ring-info">
+        <div className="kpi-value">{label}</div>
+        <div className="kpi-sub">{sub}</div>
+      </div>
+    </div>
+  );
+}
+
+/* ---- Bar chart (canvas) ---- */
+function BarChart({licenses}){
+  const ref=useRef();const chart=useRef();
+  useEffect(()=>{
+    if(!ref.current||!licenses.length)return;
+    chart.current?.destroy();
+    const labels=licenses.map(l=>l.planName.length>14?l.planName.slice(0,14)+'…':l.planName);
+    chart.current=new Chart(ref.current,{
+      type:'bar',
+      data:{labels,datasets:[
+        {label:'Consumed',data:licenses.map(l=>l.consumed),backgroundColor:licenses.map(l=>l.provider==='Zoho'?'rgba(239,107,82,.8)':'rgba(63,155,239,.8)'),borderRadius:3},
+        {label:'Available',data:licenses.map(l=>Math.max(0,l.available)),backgroundColor:'rgba(255,255,255,.06)',borderRadius:3}
+      ]},
+      options:{
+        responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>` ${c.dataset.label}: ${c.parsed.y}`}}},
+        scales:{x:{stacked:true,grid:{display:false},ticks:{color:'#5a6270',font:{size:10}}},y:{stacked:true,grid:{color:'#1d2130'},ticks:{color:'#5a6270',font:{size:10}},border:{display:false}}}
+      }
+    });
+    return()=>chart.current?.destroy();
+  },[licenses]);
+  return <div style={{position:'relative',height:170}}><canvas ref={ref} role="img" aria-label="License usage bar chart">License usage by plan.</canvas></div>;
+}
+
+/* ---- Donut chart ---- */
+function DonutChart({licenses}){
+  const ref=useRef();const chart=useRef();
+  useEffect(()=>{
+    if(!ref.current||!licenses.length)return;
+    chart.current?.destroy();
+    const zohoTotal=licenses.filter(l=>l.provider==='Zoho').reduce((s,l)=>s+l.total,0);
+    const msTotal=licenses.filter(l=>l.provider==='Microsoft').reduce((s,l)=>s+l.total,0);
+    chart.current=new Chart(ref.current,{
+      type:'doughnut',
+      data:{labels:['Microsoft','Zoho'],datasets:[{data:[msTotal,zohoTotal],backgroundColor:['rgba(63,155,239,.8)','rgba(239,107,82,.8)'],borderWidth:0,hoverOffset:4}]},
+      options:{responsive:false,cutout:'74%',plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>` ${c.label}: ${c.parsed} seats`}}}}
+    });
+    return()=>chart.current?.destroy();
+  },[licenses]);
+  return <canvas ref={ref} width={110} height={110} role="img" aria-label="Seat allocation donut chart">Seat allocation by provider.</canvas>;
+}
+
+/* ---- Helpers ---- */
+function pct(c,t){return t>0?Math.min(100,Math.round(c/t*100)):c>0?100:0;}
+function availColor(a,t){if(a<0)return'var(--crit)';if(!t)return'var(--muted)';const r=a/t;return r<=.05?'var(--crit)':r<=.15?'var(--warn)':'var(--good)';}
+function csvDownload(licenses){
+  const rows=[['Provider','Plan','Total','Consumed','Available','Usage%'],...licenses.map(l=>[l.provider,l.planName,l.total,l.consumed,l.available,pct(l.consumed,l.total)+'%'])];
+  const blob=new Blob([rows.map(r=>r.join(',')).join('\n')],{type:'text/csv'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='license-report.csv';a.click();
+}
+function timeSince(iso){
+  const s=Math.round((Date.now()-new Date(iso))/1000);
+  if(s<60)return`${s}s ago`;if(s<3600)return`${Math.round(s/60)}m ago`;return`${Math.round(s/3600)}h ago`;
+}
+
+/* ---- Login ---- */
+function Login({onLogin}){
+  const[u,setU]=useState('');const[p,setP]=useState('');const[err,setErr]=useState('');const[loading,setLoading]=useState(false);
+  const submit=async e=>{
+    e.preventDefault();setLoading(true);setErr('');
+    try{const r=await fetch(`${API_BASE}/api/login`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:u,password:p})});
+    const d=await r.json();if(!r.ok)throw new Error(d.error);onLogin(d);}
+    catch(e){setErr(e.message);}finally{setLoading(false);}
+  };
+  return(
+    <div style={{minHeight:'100vh',display:'flex',alignItems:'center',justifyContent:'center',background:'var(--bg)',padding:20}}>
+      <div style={{background:'var(--panel)',border:'1px solid var(--line)',borderRadius:16,padding:'clamp(24px,5vw,40px)',width:'100%',maxWidth:360}}>
+        <div style={{display:'flex',alignItems:'center',gap:10,justifyContent:'center',marginBottom:28}}>
+          <div style={{width:36,height:36,borderRadius:10,background:'linear-gradient(135deg,#2a78d6,#1baf7a)',display:'flex',alignItems:'center',justifyContent:'center',color:'#fff',fontWeight:800,fontSize:16}}>S</div>
+          <div><div style={{fontSize:14,fontWeight:700}}>SGSPL CLOUD</div><div style={{fontSize:10,color:'var(--muted)',textTransform:'uppercase',letterSpacing:'.1em'}}>License Console</div></div>
+        </div>
+        <form onSubmit={submit}>
+          <div className="field"><label>Username</label><input value={u} onChange={e=>setU(e.target.value)} autoFocus required/></div>
+          <div className="field"><label>Password</label><input type="password" value={p} onChange={e=>setP(e.target.value)} required/></div>
+          <button className="btn btn-accent" style={{width:'100%',justifyContent:'center',padding:'10px'}} type="submit" disabled={loading}>{loading?'Signing in…':'Sign in'}</button>
+          {err&&<div style={{color:'var(--crit)',fontSize:12,marginTop:10,textAlign:'center'}}>{err}</div>}
+        </form>
+      </div>
+    </div>
+  );
+}
+
+/* ---- Main App ---- */
+function App(){
+  const[auth,setAuth]=useState(()=>{try{return JSON.parse(localStorage.getItem('sgAuth'));}catch{return null;}});
+  const[tab,setTab]=useState('dashboard');
+  const[snapshot,setSnapshot]=useState({generatedAt:null,licenses:[]});
+  const[syncLog,setSyncLog]=useState([]);
+  const[directory,setDirectory]=useState([]);
+  const[users,setUsers]=useState([]);
+  const[loading,setLoading]=useState(true);
+  const[toasts,setToasts]=useState([]);
+  const[search,setSearch]=useState('');
+  const[addUserForm,setAddUserForm]=useState({username:'',password:'',role:'viewer'});
+  const[provForm,setProvForm]=useState({firstName:'',lastName:'',zohoEmail:'',msEmail:'',password:'',createZoho:true,createMs:true});
+  const[sideCollapsed,setSideCollapsed]=useState(false);
+
+  const toast=(msg,icon='check',color='var(--good)')=>{
+    const id=toastId++;
+    setToasts(t=>[...t,{id,msg,icon,color}]);
+    setTimeout(()=>setToasts(t=>t.filter(x=>x.id!==id)),3500);
+  };
+
+  const hdrs=useCallback(()=>auth?{Authorization:`Bearer ${auth.token}`}:{},[auth]);
+
+  const logout=()=>{localStorage.removeItem('sgAuth');setAuth(null);};
+
+  const handleLogin=d=>{localStorage.setItem('sgAuth',JSON.stringify(d));setAuth(d);};
+
+  const fetchAll=useCallback(async()=>{
+    if(!auth)return;
+    try{
+      const[lr,slr]=await Promise.all([
+        fetch(`${API_BASE}/api/licenses`,{headers:hdrs()}),
+        fetch(`${API_BASE}/api/sync-log`,{headers:hdrs()})
+      ]);
+      if(lr.status===401){logout();return;}
+      if(lr.ok)setSnapshot(await lr.json());
+      if(slr.ok)setSyncLog(await slr.json());
+    }catch(e){console.error(e);}finally{setLoading(false);}
+  },[auth,hdrs]);
+
+  const fetchDirectory=useCallback(async(force=false)=>{
+    try{const r=await fetch(`${API_BASE}/api/directory${force?'?refresh=true':''}`,{headers:hdrs()});if(r.ok)setDirectory((await r.json()).users||[]);}
+    catch(e){console.error(e);}
+  },[hdrs]);
+
+  const fetchUsers=useCallback(async()=>{
+    try{const r=await fetch(`${API_BASE}/api/users`,{headers:hdrs()});if(r.ok)setUsers(await r.json());}
+    catch(e){console.error(e);}
+  },[hdrs]);
+
+  useEffect(()=>{fetchAll();const t=setInterval(fetchAll,60000);return()=>clearInterval(t);},[fetchAll]);
+  useEffect(()=>{if(tab==='directory')fetchDirectory();},[tab,fetchDirectory]);
+  useEffect(()=>{if(tab==='users')fetchUsers();},[tab,fetchUsers]);
+
+  const refreshNow=async()=>{
+    try{const r=await fetch(`${API_BASE}/api/licenses/refresh`,{method:'POST',headers:hdrs()});if(r.ok){setSnapshot(await r.json());toast('License data refreshed');}}
+    catch(e){toast(e.message,'warn','var(--crit)');}
+  };
+
+  const addUser=async e=>{
+    e.preventDefault();
+    try{const r=await fetch(`${API_BASE}/api/users`,{method:'POST',headers:{...hdrs(),'Content-Type':'application/json'},body:JSON.stringify(addUserForm)});
+    const d=await r.json();if(!r.ok)throw new Error(d.error);
+    toast(`User "${addUserForm.username}" created`);setAddUserForm({username:'',password:'',role:'viewer'});fetchUsers();}
+    catch(e){toast(e.message,'warn','var(--crit)');}
+  };
+
+  const removeUser=async username=>{
+    if(!confirm(`Remove user "${username}"?`))return;
+    try{await fetch(`${API_BASE}/api/users/${username}`,{method:'DELETE',headers:hdrs()});toast(`User "${username}" removed`);fetchUsers();}
+    catch(e){toast(e.message,'warn','var(--crit)');}
+  };
+
+  const provision=async e=>{
+    e.preventDefault();
+    try{const r=await fetch(`${API_BASE}/api/provision-user`,{method:'POST',headers:{...hdrs(),'Content-Type':'application/json'},body:JSON.stringify({...provForm,createIn:{zoho:provForm.createZoho,microsoft:provForm.createMs}})});
+    const d=await r.json();const errs=Object.values(d).filter(v=>v?.error);
+    if(errs.length)toast(errs[0].error,'warn','var(--crit)');else{toast('Mailbox provisioned successfully');setProvForm({firstName:'',lastName:'',zohoEmail:'',msEmail:'',password:'',createZoho:true,createMs:true});}
+    }catch(e){toast(e.message,'warn','var(--crit)');}
+  };
+
+  if(!auth)return <Login onLogin={handleLogin}/>;
+
+  const licenses=snapshot.licenses||[];
+  const filtered=licenses.filter(l=>!search||l.planName.toLowerCase().includes(search.toLowerCase())||l.provider.toLowerCase().includes(search.toLowerCase()));
+  const totalSeats=licenses.reduce((s,l)=>s+l.total,0);
+  const totalConsumed=licenses.reduce((s,l)=>s+l.consumed,0);
+  const totalAvail=totalSeats-totalConsumed;
+  const isAdmin=auth.role==='admin';
+  const critAlerts=licenses.filter(l=>l.available<0||(l.total>0&&l.available/l.total<=.05));
+
+  const NavBtn=({id,icon,label})=>(
+    <button className={`nav-btn${tab===id?' active':''}`} onClick={()=>setTab(id)}>
+      <Icon n={icon} size={15}/><span className="nav-label">{label}</span>
+    </button>
+  );
+
+  return(
+    <div className="shell">
+      {/* ---- Sidebar ---- */}
+      <div className={`sidebar${sideCollapsed?' collapsed':''}`}>
+        <div className="brand">
+          <div className="brand-ico">S</div>
+          <div className="brand-txt">
+            <div className="brand-name">SGSPL CLOUD</div>
+            <div className="brand-sub">License Console</div>
+          </div>
+        </div>
+        <div className="nav">
+          <div className="nav-section">Overview</div>
+          <NavBtn id="dashboard" icon="dash" label="Dashboard"/>
+          <NavBtn id="sync" icon="sync" label="Sync status"/>
+          {isAdmin&&<><div className="nav-section">Admin</div>
+          <NavBtn id="directory" icon="dir" label="Directory"/>
+          <NavBtn id="users" icon="users" label="RBAC users"/>
+          <NavBtn id="provision" icon="prov" label="Provision"/></>}
+        </div>
+        <div className="sidebar-footer">
+          <div className="user-row">
+            <div className="avatar">{auth.username.slice(0,2).toUpperCase()}</div>
+            {!sideCollapsed&&<><div className="user-info"><div className="user-name">{auth.username}</div><div className="user-role">{auth.role}</div></div>
+            <button onClick={logout} style={{background:'none',border:'none',cursor:'pointer',color:'var(--muted)',padding:4}} title="Sign out"><Icon n="logout" size={14}/></button></>}
+          </div>
+        </div>
+      </div>
+
+      {/* ---- Main ---- */}
+      <div className="main">
+        <div className="topbar">
+          <div className="topbar-left">
+            <button onClick={()=>setSideCollapsed(c=>!c)} className="btn btn-sm" title="Toggle sidebar">☰</button>
+            <div>
+              <div className="topbar-title">{{dashboard:'Dashboard',sync:'Sync status',directory:'Sync directory',users:'RBAC users',provision:'Provision mailbox'}[tab]}</div>
+              {snapshot.generatedAt&&<div style={{fontSize:10,color:'var(--faint)',marginTop:1}}>Updated {timeSince(snapshot.generatedAt)}</div>}
+            </div>
+          </div>
+          <div className="topbar-right">
+            {isAdmin&&tab==='dashboard'&&<>
+              <button className="btn btn-sm" onClick={()=>csvDownload(licenses)}><Icon n="download" size={12}/>Export CSV</button>
+              <button className="btn btn-accent btn-sm" onClick={refreshNow}><Icon n="refresh" size={12}/>Refresh</button>
+            </>}
+          </div>
+        </div>
+
+        <div className="page-scroll">
+          {/* ==== DASHBOARD ==== */}
+          {tab==='dashboard'&&<>
+            {critAlerts.length>0&&<div className="alert-banner">
+              <Icon n="warn" size={15} style={{flexShrink:0}}/>
+              <span><strong>{critAlerts.length} plan(s)</strong> need attention: {critAlerts.map(l=>l.planName).join(', ')}. Check available seats.</span>
+            </div>}
+
+            {loading?<div style={{color:'var(--muted)',padding:40,textAlign:'center'}}>Loading…</div>:<>
+              <div className="kpi-grid">
+                <div className="kpi"><div className="kpi-label">Total seats</div><div className="kpi-value">{totalSeats}</div><div className="kpi-sub">all providers</div></div>
+                <div className="kpi"><div className="kpi-label">Consumed</div><div className="kpi-value">{totalConsumed}</div><div className="kpi-sub">{totalSeats?pct(totalConsumed,totalSeats)+'% utilization':'—'}</div></div>
+                <div className="kpi"><div className="kpi-label">Available</div><div className="kpi-value" style={{color:availColor(totalAvail,totalSeats)}}>{totalAvail}</div><div className="kpi-sub">{totalSeats?pct(totalAvail,totalSeats)+'% remaining':'—'}</div></div>
+                <div className="kpi">
+                  <div className="kpi-label">Overall usage</div>
+                  <Ring pct={totalSeats?pct(totalConsumed,totalSeats):0} color={totalSeats&&totalConsumed/totalSeats>.9?'var(--crit)':totalConsumed/totalSeats>.75?'var(--warn)':'var(--ms)'} size={66} stroke={7} label={totalSeats?pct(totalConsumed,totalSeats)+'%':'—'} sub="consumed"/>
+                </div>
+              </div>
+
+              <div className="charts-row">
+                <div className="card">
+                  <div className="card-title">Consumption by plan <span className="card-sub">consumed vs available</span></div>
+                  <BarChart licenses={licenses}/>
+                  <div className="legend">
+                    <span className="legend-item"><span className="legend-dot" style={{background:'rgba(63,155,239,.8)'}}></span>Microsoft</span>
+                    <span className="legend-item"><span className="legend-dot" style={{background:'rgba(239,107,82,.8)'}}></span>Zoho</span>
+                  </div>
+                </div>
+                <div className="card">
+                  <div className="card-title">Seat split <span className="card-sub">by provider</span></div>
+                  <div style={{display:'flex',alignItems:'center',gap:20,marginTop:4}}>
+                    <DonutChart licenses={licenses}/>
+                    <div>
+                      {['Microsoft','Zoho'].map(p=>{const t=licenses.filter(l=>l.provider===p).reduce((s,l)=>s+l.total,0);return(
+                        <div key={p} style={{marginBottom:12}}>
+                          <div className="legend-item" style={{marginBottom:4}}><span className="legend-dot" style={{background:p==='Zoho'?'rgba(239,107,82,.8)':'rgba(63,155,239,.8)'}}></span>{p}</div>
+                          <div style={{fontSize:20,fontWeight:600,fontFamily:'Consolas,monospace',marginLeft:13}}>{t} <span style={{fontSize:11,color:'var(--muted)'}}>seats</span></div>
+                        </div>
+                      );})}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="table-card">
+                <div className="table-header">
+                  <div style={{fontSize:13,fontWeight:600}}>License breakdown by plan</div>
+                  <div className="search-input"><Icon n="search" size={12}/><input placeholder="Filter plans…" value={search} onChange={e=>setSearch(e.target.value)}/></div>
+                </div>
+                <div className="tbl-scroll">
+                  <table>
+                    <thead><tr><th>Provider</th><th>Plan</th><th>Total</th><th>Consumed</th><th>Available</th><th>Usage</th></tr></thead>
+                    <tbody>
+                      {filtered.map(l=>(
+                        <tr key={l.provider+l.planId}>
+                          <td><span className={`tag ${l.provider==='Zoho'?'t-zoho':'t-ms'}`}><span className="dot6"></span>{l.provider}</span></td>
+                          <td style={{fontSize:13}}>{l.planName}{l.error&&<div style={{fontSize:11,color:'var(--crit)',marginTop:2}}>{l.error}</div>}</td>
+                          <td className="mono">{l.total}</td>
+                          <td className="mono">{l.consumed}</td>
+                          <td className="mono" style={{color:availColor(l.available,l.total),fontWeight:600}}>{l.available}</td>
+                          <td><div className="bar-bg"><div className="bar-fill" style={{width:pct(l.consumed,l.total)+'%',background:l.provider==='Zoho'?'var(--zoho)':'var(--ms)'}}></div></div></td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </>}
+          </>}
+
+          {/* ==== SYNC STATUS ==== */}
+          {tab==='sync'&&<>
+            <div className="kpi-grid" style={{gridTemplateColumns:'repeat(2,1fr)'}}>
+              <div className="kpi"><div className="kpi-label">Sent Items sync</div><div className="kpi-value" style={{color:'var(--good)',fontSize:16,marginTop:6}}>● Active</div><div className="kpi-sub">Every 5 min · Zoho ↔ Microsoft</div></div>
+              <div className="kpi"><div className="kpi-label">Calendar sync</div><div className="kpi-value" style={{color:'var(--good)',fontSize:16,marginTop:6}}>● Active</div><div className="kpi-sub">Every 10 min · Zoho ↔ Microsoft</div></div>
+            </div>
+            <div className="card">
+              <div className="card-title">Recent sync activity</div>
+              {syncLog.length===0?<div style={{color:'var(--muted)',fontSize:13}}>No sync events yet. Events appear here after the first cron run.</div>:
+                syncLog.slice(0,20).map(e=>(
+                  <div key={e.id} className="sync-item">
+                    <div className="sync-ic" style={{background:e.error?'rgba(240,89,74,.12)':'rgba(62,207,142,.12)'}}>
+                      <Icon n={e.type==='calendar'?'cal':'mail'} size={13} style={{color:e.error?'var(--crit)':'var(--good)'}}/>
+                    </div>
+                    <div style={{flex:1,minWidth:0}}>
+                      <div style={{fontSize:13,fontWeight:500}}>{e.type==='calendar'?'Calendar':'Sent Items'}: {e.direction}</div>
+                      <div style={{fontSize:11,color:'var(--muted)',marginTop:2}}>
+                        {e.error?<span style={{color:'var(--crit)'}}>{e.error}</span>:`${e.count} item(s) synced`} · {timeSince(e.timestamp)}
+                      </div>
+                    </div>
+                  </div>
+                ))
+              }
+            </div>
+          </>}
+
+          {/* ==== DIRECTORY ==== */}
+          {tab==='directory'&&isAdmin&&<>
+            <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:14,flexWrap:'wrap',gap:8}}>
+              <div><div style={{fontSize:13,fontWeight:600}}>Matched user pairs</div><div style={{fontSize:12,color:'var(--muted)',marginTop:2}}>Auto-discovered from Zoho + Microsoft. Sync runs for all pairs.</div></div>
+              <button className="btn btn-sm" onClick={()=>{fetchDirectory(true);toast('Directory refreshed');}}><Icon n="refresh" size={12}/>Refresh</button>
+            </div>
+            {directory.length===0?<div style={{color:'var(--muted)',fontSize:13,padding:'20px 0'}}>No matched users found. Check that email addresses match across both platforms.</div>:
+              directory.map(u=>(
+                <div key={u.zohoEmail} className="dir-item">
+                  <div>
+                    <div style={{fontSize:13,fontWeight:600}}>{u.displayName}</div>
+                    <div className="dir-emails">
+                      <span className="tag t-zoho">Zoho: {u.zohoEmail}</span>
+                      <span className="tag t-ms">Microsoft: {u.msUserPrincipalName}</span>
+                    </div>
+                  </div>
+                  <span style={{fontSize:12,color:'var(--good)',flexShrink:0}}>● Syncing</span>
+                </div>
+              ))
+            }
+            {directory.length>0&&<div style={{fontSize:11,color:'var(--faint)',marginTop:6}}>{directory.length} user(s) matched · cache refreshes every 30 min</div>}
+          </>}
+
+          {/* ==== RBAC USERS ==== */}
+          {tab==='users'&&isAdmin&&<>
+            <div className="table-card" style={{marginBottom:18}}>
+              <div className="table-header"><div style={{fontSize:13,fontWeight:600}}>Current users</div></div>
+              <table>
+                <thead><tr><th>Username</th><th>Role</th><th></th></tr></thead>
+                <tbody>
+                  {users.map(u=>(
+                    <tr key={u.username}>
+                      <td><div style={{display:'flex',alignItems:'center',gap:8}}>
+                        <div className="avatar">{u.username.slice(0,2).toUpperCase()}</div>{u.username}
+                      </div></td>
+                      <td><span className={`tag ${u.role==='admin'?'t-admin':'t-viewer'}`}>{u.role}</span></td>
+                      <td style={{textAlign:'right'}}><button className="btn btn-sm btn-danger" onClick={()=>removeUser(u.username)}>Remove</button></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div className="card">
+              <div className="card-title" style={{marginBottom:16}}>Add new user</div>
+              <form onSubmit={addUser}>
+                <div className="form-grid">
+                  <div className="field"><label>Username</label><input value={addUserForm.username} onChange={e=>setAddUserForm({...addUserForm,username:e.target.value})} required placeholder="e.g. john.doe"/></div>
+                  <div className="field"><label>Password</label><input type="password" value={addUserForm.password} onChange={e=>setAddUserForm({...addUserForm,password:e.target.value})} required placeholder="Strong password"/></div>
+                </div>
+                <div className="field"><label>Role</label>
+                  <select value={addUserForm.role} onChange={e=>setAddUserForm({...addUserForm,role:e.target.value})}>
+                    <option value="viewer">Viewer — read-only dashboard access</option>
+                    <option value="admin">Admin — full access including sync and provisioning</option>
+                  </select>
+                </div>
+                <button className="btn btn-accent" type="submit">Create user</button>
+              </form>
+            </div>
+          </>}
+
+          {/* ==== PROVISION ==== */}
+          {tab==='provision'&&isAdmin&&<>
+            <div style={{fontSize:13,color:'var(--muted)',marginBottom:18}}>Create a mailbox in Zoho and/or Microsoft 365 in one step. The new user appears in the sync directory automatically.</div>
+            <div className="card">
+              <form onSubmit={provision}>
+                <div className="form-grid">
+                  <div className="field"><label>First name</label><input value={provForm.firstName} onChange={e=>setProvForm({...provForm,firstName:e.target.value})} required placeholder="Ajit"/></div>
+                  <div className="field"><label>Last name</label><input value={provForm.lastName} onChange={e=>setProvForm({...provForm,lastName:e.target.value})} required placeholder="Sharma"/></div>
+                </div>
+                <div className="form-grid">
+                  <div className="field"><label>Zoho email</label><input value={provForm.zohoEmail} onChange={e=>setProvForm({...provForm,zohoEmail:e.target.value})} placeholder="name@sgspl.cloud"/></div>
+                  <div className="field"><label>Microsoft UPN</label><input value={provForm.msEmail} onChange={e=>setProvForm({...provForm,msEmail:e.target.value})} placeholder="name@sgspl.cloud"/></div>
+                </div>
+                <div className="field"><label>Temporary password</label><input type="password" value={provForm.password} onChange={e=>setProvForm({...provForm,password:e.target.value})} required placeholder="Temp123!"/></div>
+                <div className="check-row"><input type="checkbox" checked={provForm.createZoho} onChange={e=>setProvForm({...provForm,createZoho:e.target.checked})}/><label>Create in Zoho Mail</label></div>
+                <div className="check-row"><input type="checkbox" checked={provForm.createMs} onChange={e=>setProvForm({...provForm,createMs:e.target.checked})}/><label>Create in Microsoft 365</label></div>
+                <button className="btn btn-accent" type="submit">Create mailbox</button>
+              </form>
+            </div>
+          </>}
+
+          <div style={{marginTop:28,fontSize:11,color:'var(--faint)'}}>
+            SGSPL Cloud License Console · Data refreshes every 60 s · Sent Items sync every 5 min · Calendar sync every 10 min
+          </div>
+        </div>
+      </div>
+
+      <ToastContainer toasts={toasts}/>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>

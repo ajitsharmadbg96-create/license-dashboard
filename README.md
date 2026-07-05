@@ -114,7 +114,7 @@ The dashboard now requires sign-in. Two roles:
 On first startup, if no users exist yet, a default admin account is created automatically and printed once in the server logs:
 ```
 username: admin
-password: ChangeMe123!   (or whatever you set DEFAULT_ADMIN_PASSWORD to in .env)
+password:    (or whatever you set DEFAULT_ADMIN_PASSWORD to in .env)
 ```
 **Log in once, then add your real accounts and either delete this default account or change its password.**
 

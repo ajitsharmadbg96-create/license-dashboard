@@ -1,0 +1,66 @@
+[
+  {
+    "id": 1783244100018,
+    "type": "sent",
+    "direction": "Zoho→Microsoft",
+    "count": 0,
+    "error": null,
+    "timestamp": "2026-07-05T09:35:00.018Z"
+  },
+  {
+    "id": 1783244100013,
+    "type": "calendar",
+    "direction": "Microsoft→Zoho",
+    "count": 0,
+    "error": null,
+    "timestamp": "2026-07-05T09:35:00.013Z"
+  },
+  {
+    "id": 1783243920027,
+    "type": "sent",
+    "direction": "Microsoft→Zoho",
+    "count": 0,
+    "error": null,
+    "timestamp": "2026-07-05T09:32:00.027Z"
+  },
+  {
+    "id": 1783243800043,
+    "type": "calendar",
+    "direction": "Zoho→Microsoft",
+    "count": 0,
+    "error": null,
+    "timestamp": "2026-07-05T09:30:00.043Z"
+  },
+  {
+    "id": 1783243800016,
+    "type": "sent",
+    "direction": "Zoho→Microsoft",
+    "count": 0,
+    "error": null,
+    "timestamp": "2026-07-05T09:30:00.016Z"
+  },
+  {
+    "id": 1783243620050,
+    "type": "sent",
+    "direction": "Microsoft→Zoho",
+    "count": 0,
+    "error": null,
+    "timestamp": "2026-07-05T09:27:00.050Z"
+  },
+  {
+    "id": 1783243500574,
+    "type": "sent",
+    "direction": "Zoho→Microsoft",
+    "count": 0,
+    "error": null,
+    "timestamp": "2026-07-05T09:25:00.574Z"
+  },
+  {
+    "id": 1783243500557,
+    "type": "calendar",
+    "direction": "Microsoft→Zoho",
+    "count": 0,
+    "error": null,
+    "timestamp": "2026-07-05T09:25:00.557Z"
+  }
+]

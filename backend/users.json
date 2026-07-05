@@ -1,0 +1,12 @@
+[
+  {
+    "username": "admin",
+    "passwordHash": "$2a$10$0t2kmBA0g9UZ7238kD2vPemVitPE0.bGMmvbH8vbDKZmvRFfXTJt2",
+    "role": "admin"
+  },
+  {
+    "username": "ajit",
+    "passwordHash": "$2a$10$OMZxJHOuhFzNN07W4/8lau2LTDaReGtSJJSn6jML2qHXDqaBXmiHi",
+    "role": "admin"
+  }
+]
